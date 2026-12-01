@@ -23,7 +23,7 @@
 [CmdletBinding()]
 param(
     [string]$SourceDir = '.',
-    [Parameter(Mandatory = $true)][string]$TargetDir,
+    [string]$TargetDir,
     [string]$ZipPattern = 'clice-*.zip',
     [string]$VsixPattern = 'clice-*.vsix'
 )
@@ -36,6 +36,17 @@ $PSNativeCommandUseErrorActionPreference = $true
 trap {
     Write-Host "[FAIL] $_" -ForegroundColor Red
     exit 1
+}
+
+. $PSScriptRoot/common.ps1
+
+# TargetDir 未指定时，从 config.json 的 clice_path 回退
+if (-not $TargetDir) {
+    $config = get_config
+    if ($config) { $TargetDir = $config.clice_path }
+}
+if ([string]::IsNullOrWhiteSpace($TargetDir)) {
+    throw '未指定 -TargetDir，且 config.json 中没有可用的 clice_path'
 }
 
 # 按最后修改时间取最新的匹配文件；-Top 需要较新的 PowerShell 7
